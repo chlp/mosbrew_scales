@@ -25,7 +25,12 @@ make release VERSION=v2.0.1   # build and publish a GitHub release with the exe 
 ```
 
 Ready-made exe files are on the [Releases](https://github.com/chlp/mosbrew_scales/releases) page.
-Rename the downloaded file to `go-mosbrew-scales.exe`: `win_runner.bat` expects that name.
+
+## Autostart on Windows
+
+Put the exe into its own folder (`config.txt` is created next to it), then press
+`Win+R`, run `shell:startup` and put a shortcut to the exe into the opened folder.
+The app starts at logon and stays in the tray; a second launch only shows the window.
 
 The Windows manifest (Common Controls v6, required by walk) and the icon are embedded
 from `rsrc_windows_*.syso`. After changing `winres/` regenerate them:
