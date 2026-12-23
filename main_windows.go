@@ -18,8 +18,8 @@ import (
 )
 
 const (
-	windowTitle = "Весы Mosbrew"
-	mutexName   = "Global\\mosbrew-scales-single-instance"
+	windowTitle = "Avto-Kontrol Scales"
+	mutexName   = "Global\\avto-kontrol-scales-single-instance"
 	maxLogLines = 300
 )
 

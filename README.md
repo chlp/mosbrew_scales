@@ -1,4 +1,4 @@
-# mosbrew_scales
+# Avto-Kontrol Scales
 
 Reads the weight from the scale over a COM port and serves it over HTTP:
 `GET http://localhost:8844/` returns the current weight as a plain number.
@@ -20,14 +20,18 @@ On macOS/Linux it runs in console mode (for debugging).
 ## Compilation:
 
 ```
-env GOOS=windows GOARCH=386 go build -ldflags -H=windowsgui -o go-mosbrew-scales.exe .
+make build                    # build/go-mosbrew-scales-windows-{386,amd64}.exe
+make release VERSION=v2.0.1   # build and publish a GitHub release with the exe files
 ```
+
+Ready-made exe files are on the [Releases](https://github.com/chlp/mosbrew_scales/releases) page.
+Rename the downloaded file to `go-mosbrew-scales.exe`: `win_runner.bat` expects that name.
 
 The Windows manifest (Common Controls v6, required by walk) and the icon are embedded
 from `rsrc_windows_*.syso`. After changing `winres/` regenerate them:
 
 ```
-go run github.com/tc-hib/go-winres@latest make --arch 386,amd64
+make resources
 ```
 
 Debugging via virtual COM port:
