@@ -2,6 +2,8 @@
 
 Reads the weight from the scale over a COM port and serves it over HTTP:
 `GET http://localhost:8844/` returns the current weight as a plain number.
+If no valid data has come from the scale for more than 30 seconds (or none has come
+yet), it answers `503`, so a stale weight is never served as the current one.
 
 On Windows it is a GUI app:
 
@@ -46,8 +48,7 @@ alexey-r-laptop:~ alexey$ socat -d -d pty,raw,echo=0 pty,raw,echo=0
 2019/03/10 23:09:48 socat[30669] N PTY is /dev/ttys003
 2019/03/10 23:09:48 socat[30669] N starting data transfer loop with FDs [5,5] and [7,7]
 
-echo "TEST" > /dev/ttys003
-echo $(( ( RANDOM % 100 )  + 1 )) > /dev/ttys003
+printf '\x35\x12\x00\x00\r\n' > /dev/ttys003   # weight 1235: 3 BCD bytes (low first), status, CR LF
 
 cat < /dev/ttys000 - to view the input
 ```

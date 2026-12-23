@@ -170,6 +170,10 @@ func (a *App) Run() error {
 	}
 	go a.scale.Apply(cfg)
 
+	stopWatch := make(chan struct{})
+	defer close(stopWatch)
+	go a.watchStale(stopWatch)
+
 	a.mw.Run()
 	a.scale.Stop()
 	return nil
@@ -221,6 +225,33 @@ func (a *App) showWeight(w int) {
 	a.weightLbl.SetText(strconv.Itoa(w))
 	a.updLbl.SetText("обновлено " + time.Now().Format("15:04:05"))
 	a.ni.SetToolTip(fmt.Sprintf("%v: %v", windowTitle, w))
+}
+
+// watchStale убирает из окна и трея вес, который HTTP уже не отдаёт.
+func (a *App) watchStale(stop <-chan struct{}) {
+	ticker := time.NewTicker(time.Second)
+	defer ticker.Stop()
+	wasFresh := false
+	for {
+		select {
+		case <-stop:
+			return
+		case <-ticker.C:
+		}
+		_, fresh := a.scale.Weight()
+		if wasFresh && !fresh {
+			log.Println("Нет свежих данных от весов, вес неизвестен")
+			a.mw.Synchronize(func() {
+				if _, ok := a.scale.Weight(); ok {
+					return // данные успели вернуться
+				}
+				a.weightLbl.SetText("—")
+				a.updLbl.SetText("нет свежих данных от весов")
+				a.ni.SetToolTip(windowTitle + ": нет данных")
+			})
+		}
+		wasFresh = fresh
+	}
 }
 
 func (a *App) refreshPorts() {
