@@ -1,10 +1,33 @@
 # mosbrew_scales
 
+Reads the weight from the scale over a COM port and serves it over HTTP:
+`GET http://localhost:8844/` returns the current weight as a plain number.
+
+On Windows it is a GUI app:
+
+- the window shows the current weight, connection status and a log;
+- the COM port is picked from the list of available ports ("Обновить" rescans),
+  the baud rate and HTTP port are set there too; "Применить" saves `config.txt`
+  and reconnects without restarting;
+- the tray icon shows the weight in its tooltip; closing the window (X) hides it
+  to the tray, the app exits only via the tray menu "Выход";
+- only one instance runs: a second launch brings up the window of the running one.
+
+Settings are kept in `config.txt` next to the exe (3 lines: COM port, baud rate, HTTP port).
+
+On macOS/Linux it runs in console mode (for debugging).
+
 ## Compilation:
 
 ```
-env GOOS=windows GOARCH=386 go build -v main.go
-env GOOS=windows GOARCH=386 go build -ldflags -H=windowsgui -v main.go
+env GOOS=windows GOARCH=386 go build -ldflags -H=windowsgui -o go-mosbrew-scales.exe .
+```
+
+The Windows manifest (Common Controls v6, required by walk) and the icon are embedded
+from `rsrc_windows_*.syso`. After changing `winres/` regenerate them:
+
+```
+go run github.com/tc-hib/go-winres@latest make --arch 386,amd64
 ```
 
 Debugging via virtual COM port:
@@ -20,7 +43,7 @@ echo $(( ( RANDOM % 100 )  + 1 )) > /dev/ttys003
 cat < /dev/ttys000 - to view the input
 ```
 
-go run main.go
+go run .
 
 Example Data:
 ```
