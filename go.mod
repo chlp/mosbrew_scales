@@ -1,4 +1,4 @@
-module github.com/arytikov/mosbrew_scales
+module github.com/chlp/mosbrew_scales
 
 go 1.27.4
 
