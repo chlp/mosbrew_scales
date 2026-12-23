@@ -6,14 +6,15 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/lxn/walk"
-	"github.com/lxn/win"
 	. "github.com/lxn/walk/declarative"
+	"github.com/lxn/win"
 	"golang.org/x/sys/windows"
 )
 
@@ -24,12 +25,15 @@ const (
 )
 
 func main() {
+	startHidden := slices.Contains(os.Args[1:], trayFlag)
 	if !acquireSingleInstance() {
-		activateRunningInstance()
+		if !startHidden {
+			activateRunningInstance()
+		}
 		return
 	}
 
-	app := &App{scale: &Scale{}}
+	app := &App{scale: &Scale{}, startHidden: startHidden}
 	if err := app.Run(); err != nil {
 		walk.MsgBox(nil, windowTitle, err.Error(), walk.MsgBoxIconError)
 		os.Exit(1)
@@ -75,7 +79,10 @@ type App struct {
 	portCB    *walk.ComboBox
 	baudCB    *walk.ComboBox
 	httpNE    *walk.NumberEdit
+	autoCB    *walk.CheckBox
 	logTE     *walk.TextEdit
+
+	startHidden bool
 
 	quitting bool
 	logMu    sync.Mutex
@@ -93,9 +100,11 @@ func (a *App) Run() error {
 	err := MainWindow{
 		AssignTo: &a.mw,
 		Title:    windowTitle,
-		MinSize:  Size{Width: 420, Height: 480},
-		Size:     Size{Width: 460, Height: 560},
-		Layout:   VBox{},
+		// Без конфига окно нужно в любом случае: порт ещё не выбран.
+		Visible: !a.startHidden || cfgErr != nil,
+		MinSize: Size{Width: 420, Height: 480},
+		Size:    Size{Width: 460, Height: 560},
+		Layout:  VBox{},
 		Children: []Widget{
 			GroupBox{
 				Title:  "Текущий вес",
@@ -122,6 +131,13 @@ func (a *App) Run() error {
 
 					HSpacer{ColumnSpan: 2},
 					PushButton{Text: "Применить", OnClicked: a.apply},
+
+					CheckBox{
+						AssignTo:   &a.autoCB,
+						Text:       "Запускать при входе в Windows",
+						ColumnSpan: 3,
+						OnClicked:  a.toggleAutostart,
+					},
 				},
 			},
 			Label{Text: "Журнал:"},
@@ -162,6 +178,8 @@ func (a *App) Run() error {
 	a.portCB.SetText(cfg.Port)
 	a.baudCB.SetText(strconv.Itoa(cfg.BaudRate))
 	a.httpNE.SetValue(float64(cfg.HTTPPort))
+
+	a.refreshAutostart()
 
 	log.Println("Старт программы")
 	if cfgErr != nil {
@@ -264,6 +282,28 @@ func (a *App) refreshPorts() {
 		a.portCB.SetCurrentIndex(0)
 	}
 	log.Printf("Найдены COM-порты: %v", strings.Join(ports, ", "))
+}
+
+func (a *App) refreshAutostart() {
+	enabled, err := autostartEnabled()
+	if err != nil {
+		log.Printf("Не получается проверить автозапуск: %v", err)
+	}
+	a.autoCB.SetChecked(enabled)
+}
+
+// toggleAutostart действует сразу, без «Применить».
+func (a *App) toggleAutostart() {
+	enabled := a.autoCB.Checked()
+	if err := setAutostart(enabled); err != nil {
+		log.Printf("Не получается изменить автозапуск: %v", err)
+		walk.MsgBox(a.mw, windowTitle, "Не получается изменить автозапуск: "+err.Error(), walk.MsgBoxIconWarning)
+	} else if enabled {
+		log.Println("Автозапуск включён")
+	} else {
+		log.Println("Автозапуск выключен")
+	}
+	a.refreshAutostart()
 }
 
 func (a *App) apply() {

@@ -30,9 +30,12 @@ Ready-made exe files are on the [Releases](https://github.com/chlp/mosbrew_scale
 
 ## Autostart on Windows
 
-Put the exe into its own folder (`config.txt` is created next to it), then press
-`Win+R`, run `shell:startup` and put a shortcut to the exe into the opened folder.
-The app starts at logon and stays in the tray; a second launch only shows the window.
+Put the exe into its own folder (`config.txt` is created next to it), start it and tick
+"Запускать при входе в Windows". The app then starts at logon straight to the tray
+(with the `-tray` flag); a normal second launch only shows the window.
+
+The setting applies to the current user and stores the full path to the exe: after moving
+the exe, tick the box again. If you used a shortcut in `shell:startup` before, delete it.
 
 The Windows manifest (Common Controls v6, required by walk) and the icon are embedded
 from `rsrc_windows_*.syso`. After changing `winres/` regenerate them:
